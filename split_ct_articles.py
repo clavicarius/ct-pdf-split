@@ -589,12 +589,22 @@ def iter_pdfs(input_path: Path, include_proceed: bool) -> list[Path]:
 class ProcessingOptions:
     """Settings used while splitting a PDF."""
 
-    publication_date: datetime.date
+    publication_date: datetime.date | None
     dry_run: bool
     apply: bool
     toc: TocOptions
     offset: int | None
     keep_unassigned: bool
+
+
+def resolve_publication_date(
+    pdf_path: Path, override: datetime.date | None
+) -> tuple[datetime.date, str]:
+    """Return the issue date and a short label for its source."""
+    if override is not None:
+        return override, "--publication-date"
+    stamp = datetime.date.fromtimestamp(pdf_path.stat().st_mtime)
+    return stamp, "Dateidatum der Quelldatei"
 
 
 def _issue_details(pdf_path: Path, page_texts: list[str]) -> tuple[int | None, int | None, str]:
@@ -641,6 +651,15 @@ def _article_ranges(
     return ranges
 
 
+def _logged_publication_date(
+    pdf_path: Path, override: datetime.date | None
+) -> datetime.date:
+    """Resolve the issue date and print its source."""
+    publication_date, date_source = resolve_publication_date(pdf_path, override)
+    print(f"  Erscheinungsdatum: {publication_date.isoformat()} ({date_source})")
+    return publication_date
+
+
 def process_pdf(
     pdf_path: Path, output_root: Path, options: ProcessingOptions
 ) -> list[SplitRange]:
@@ -652,6 +671,9 @@ def process_pdf(
 
     page_texts = [extract_page_text(reader, i) for i in range(page_count)]
     year, issue, issue_label = _issue_details(pdf_path, page_texts)
+    publication_date = _logged_publication_date(
+        pdf_path, options.publication_date
+    )
     ranges = _article_ranges(reader, page_texts, year, issue, options)
 
     out_dir = output_root / issue_label
@@ -669,7 +691,7 @@ def process_pdf(
     if options.apply and not options.dry_run:
         for item in ranges:
             dest = out_dir / output_name(issue_label, item)
-            write_split(reader, dest, item, options.publication_date)
+            write_split(reader, dest, item, publication_date)
             print(f"  geschrieben: {dest.name}")
     return ranges
 
@@ -691,9 +713,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--publication-date",
-        required=True,
+        default=None,
         type=parse_publication_date,
-        help="Erscheinungsdatum der Zeitschrift (Format: YYYY-MM-DD)",
+        help=(
+            "Erscheinungsdatum der Zeitschrift (Format: YYYY-MM-DD). "
+            "Ohne Angabe gilt pro PDF das Dateidatum der Quelldatei."
+        ),
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
