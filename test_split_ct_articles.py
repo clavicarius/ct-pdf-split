@@ -2,6 +2,7 @@
 
 import argparse
 import datetime
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,7 @@ from split_ct_articles import (
     SplitRange,
     build_parser,
     parse_publication_date,
+    resolve_publication_date,
     write_split,
 )
 
@@ -30,15 +32,34 @@ class PublicationDateTests(unittest.TestCase):
             ):
                 parse_publication_date(value)
 
-    def test_cli_requires_named_publication_date(self):
-        """Require the named date option and parse it as a date."""
+    def test_cli_publication_date_is_optional(self):
+        """Allow omitting --publication-date and parse it when given."""
         parser = build_parser()
-        with self.assertRaises(SystemExit):
-            parser.parse_args([])
+        self.assertIsNone(parser.parse_args([]).publication_date)
         self.assertEqual(
             parser.parse_args(["--publication-date", "2024-02-29"]).publication_date,
             datetime.date(2024, 2, 29),
         )
+
+    def test_resolve_publication_date_uses_source_mtime_without_override(self):
+        """Without --publication-date, use the source file modification date."""
+        publication_date = datetime.date(2024, 2, 29)
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            source = Path(temporary_directory) / "source.pdf"
+            source.write_bytes(b"%PDF-1.4\n")
+            timestamp = datetime.datetime.combine(
+                publication_date, datetime.time.min
+            ).timestamp()
+            os.utime(source, (timestamp, timestamp))
+            resolved, source_label = resolve_publication_date(source, None)
+            self.assertEqual(resolved, publication_date)
+            self.assertEqual(source_label, "Dateidatum der Quelldatei")
+            override = datetime.date(2023, 1, 15)
+            resolved_override, override_label = resolve_publication_date(
+                source, override
+            )
+            self.assertEqual(resolved_override, override)
+            self.assertEqual(override_label, "--publication-date")
 
     def test_split_sets_pdf_creation_date_and_file_timestamp(self):
         """Write the publication date to PDF metadata and file timestamps."""

@@ -9,5 +9,6 @@ hefte/
 cache/
 *.csv
 *.pdf
+*.PDF
 .DS_Store
 Thumbs.db
