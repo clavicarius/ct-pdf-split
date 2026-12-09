@@ -8,7 +8,7 @@
     passenden ctYYYY-NN-PDFs und ruft danach split_ct_articles.py auf den Ordner auf
     (ohne --publication-date). Fehlt die CSV, bleiben die Dateidaten unverändert.
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$PdfDir = (Get-Location).Path,
     [string]$CsvPath,
@@ -16,11 +16,25 @@ param(
     [string]$Output,
     [switch]$Apply,
     [string]$Python = "python",
-    [switch]$IncludeProceed
+    [switch]$IncludeProceed,
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Remaining = @()
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+# Windows PowerShell 5.1 treats --apply as a leftover string, not -Apply.
+foreach ($arg in $Remaining) {
+    switch -Regex ($arg) {
+        '^--apply$' { $Apply = $true }
+        '^--dry-run$' { $Apply = $false }
+        '^--include-proceed$' { $IncludeProceed = $true }
+        default {
+            throw "Unbekanntes Argument: $arg. Ordner: -PdfDir Pfad. Modus: -Apply oder --apply."
+        }
+    }
+}
 
 $scriptRoot = $PSScriptRoot
 if (-not $CsvPath) {

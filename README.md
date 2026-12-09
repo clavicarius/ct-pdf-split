@@ -37,6 +37,7 @@ Unter Windows Dateidaten aus `ct-zeitschriften-daten.csv` setzen und danach spli
 cd D:\Pfad\zu\heften
 & C:\Pfad\zu\ct-pdf-split\split_ct_from_dates.ps1
 & C:\Pfad\zu\ct-pdf-split\split_ct_from_dates.ps1 -Apply
+& C:\Pfad\zu\ct-pdf-split\split_ct_from_dates.ps1 --apply
 ```
 
 Dokumentdaten in Paperless setzen (Dry-run / Apply):

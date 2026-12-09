@@ -58,6 +58,7 @@ Im Heftordner:
 cd D:\Pfad\zu\heften
 & C:\Pfad\zu\ct-pdf-split\split_ct_from_dates.ps1
 & C:\Pfad\zu\ct-pdf-split\split_ct_from_dates.ps1 -Apply
+& C:\Pfad\zu\ct-pdf-split\split_ct_from_dates.ps1 --apply
 ```
 
 | Parameter | Bedeutung |
@@ -66,7 +67,7 @@ cd D:\Pfad\zu\heften
 | `-CsvPath` | CSV; Standard: neben dem `.ps1`, sonst im `-PdfDir` |
 | `-SplitScript` | Pfad zu `split_ct_articles.py` |
 | `-Output` | Artikelordner (Standard: `.\artikel` unter `-PdfDir`) |
-| `-Apply` | Dateidaten schreiben und Artikel-PDFs erzeugen; ohne Flag nur Dry-run |
+| `-Apply` / `--apply` | Dateidaten schreiben und Artikel-PDFs erzeugen; ohne Flag nur Dry-run |
 | `-Python` | Python-Interpreter (Standard: `python`) |
 | `-IncludeProceed` | auch Dateien mit `to-proceed` im Namen |
 
